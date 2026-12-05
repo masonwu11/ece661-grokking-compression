@@ -1,0 +1,6 @@
+run,t_mem,t_gen,test loss peak,final test acc
+subtract_seed0,137,15162,1447,1.0
+subtract_seed1,146,15778,1446,1.0
+subtract_seed2,144,18550,1373,1.0
+subtract_seed3,143,15685,1434,1.0
+subtract_seed4,142,18070,1442,1.0
