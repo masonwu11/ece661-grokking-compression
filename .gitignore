@@ -1,0 +1,14 @@
+# Checkpoints are large (about 1.3 GB per run) and are never committed.
+# The small CSV/JSON outputs next to them are committed.
+# No trailing slash, so a link to another clone's checkpoints is ignored too.
+**/runs/*/checkpoints
+
+# Debug runs are not results
+**/runs/smoke*/
+
+# Slurm job logs
+**/logs/
+
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/

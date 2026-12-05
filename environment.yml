@@ -1,0 +1,16 @@
+# conda env create -f environment.yml
+# PyTorch is installed separately with pip (see README), because the right
+# build depends on the machine's GPU.
+name: 661project
+channels:
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - numpy
+      - pandas
+      - pyyaml
+      - matplotlib
+      - ipykernel
+      - nbconvert
