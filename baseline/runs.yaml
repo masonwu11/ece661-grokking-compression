@@ -34,7 +34,7 @@ runs:
   no_wd_seed4: {seed: 4, weight_decay: 0.0}
 
   # A second task: the same seeds (so the same split and init) on (a - b) mod 113,
-  # where the model has to tell a from b. prune_during_plateau uses these runs to
+  # where the model has to tell a from b. intervene/ uses these runs to
   # test its explanation of the addition results.
   subtract_seed0: {seed: 0, task: subtract}
   subtract_seed1: {seed: 1, task: subtract}
