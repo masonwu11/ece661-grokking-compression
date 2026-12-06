@@ -1,0 +1,32 @@
+{
+  "run": {
+    "seed": 0,
+    "arm": "ticket",
+    "prune_epoch": 3000,
+    "sparsity": 0.5,
+    "epochs": 40000,
+    "ckpt_every": 1000,
+    "task": "subtract"
+  },
+  "before": {
+    "train_acc": 1.0,
+    "test_acc": 0.0011186933661483387,
+    "weight_norm": 54.265132904052734
+  },
+  "after": {
+    "train_acc": 0.02506527415143603,
+    "test_acc": 0.0050341201476675245,
+    "weight_norm": 44.80610656738281
+  },
+  "pruned_fraction": {
+    "embed": 0.1909,
+    "pos_embed": 0.0182,
+    "unembed": 0.2207,
+    "attn.W_Q": 1.0,
+    "attn.W_K": 0.936,
+    "attn.W_V": 0.1965,
+    "attn.W_O": 0.1929,
+    "mlp.W_in": 0.541,
+    "mlp.W_out": 0.511
+  }
+}

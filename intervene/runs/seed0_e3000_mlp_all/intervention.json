@@ -1,0 +1,25 @@
+{
+  "run": {
+    "seed": 0,
+    "arm": "mlp_all",
+    "prune_epoch": 3000,
+    "sparsity": 0.5,
+    "epochs": 40000,
+    "ckpt_every": 1000
+  },
+  "before": {
+    "train_acc": 1.0,
+    "test_acc": 0.03031659022261998,
+    "weight_norm": 52.95380783081055
+  },
+  "after": {
+    "train_acc": 0.02610966057441253,
+    "test_acc": 0.003915426781519186,
+    "weight_norm": 42.668678283691406
+  },
+  "pruned_fraction": {
+    "mlp.W_in": 1.0,
+    "mlp.b_in": 1.0,
+    "mlp.W_out": 1.0
+  }
+}

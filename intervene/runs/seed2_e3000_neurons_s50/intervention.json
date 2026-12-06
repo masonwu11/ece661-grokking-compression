@@ -1,0 +1,25 @@
+{
+  "run": {
+    "seed": 2,
+    "arm": "neurons",
+    "prune_epoch": 3000,
+    "sparsity": 0.5,
+    "epochs": 40000,
+    "ckpt_every": 1000
+  },
+  "before": {
+    "train_acc": 1.0,
+    "test_acc": 0.06119252712831413,
+    "weight_norm": 52.91657638549805
+  },
+  "after": {
+    "train_acc": 0.2503916449086162,
+    "test_acc": 0.019689003244210763,
+    "weight_norm": 49.1209602355957
+  },
+  "pruned_fraction": {
+    "mlp.W_in": 0.5,
+    "mlp.b_in": 0.5,
+    "mlp.W_out": 0.5
+  }
+}

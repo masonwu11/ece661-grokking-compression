@@ -1,0 +1,24 @@
+{
+  "run": {
+    "seed": 1,
+    "arm": "attention_qk",
+    "prune_epoch": 800,
+    "sparsity": 0.5,
+    "epochs": 40000,
+    "ckpt_every": 1000
+  },
+  "before": {
+    "train_acc": 1.0,
+    "test_acc": 0.04374091061640004,
+    "weight_norm": 60.28349304199219
+  },
+  "after": {
+    "train_acc": 0.27676240208877284,
+    "test_acc": 0.052466718872357085,
+    "weight_norm": 57.024776458740234
+  },
+  "pruned_fraction": {
+    "attn.W_Q": 1.0,
+    "attn.W_K": 1.0
+  }
+}

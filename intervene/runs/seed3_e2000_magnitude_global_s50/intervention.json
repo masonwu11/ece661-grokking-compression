@@ -1,0 +1,31 @@
+{
+  "run": {
+    "seed": 3,
+    "arm": "magnitude_global",
+    "prune_epoch": 2000,
+    "sparsity": 0.5,
+    "epochs": 40000,
+    "ckpt_every": 1000
+  },
+  "before": {
+    "train_acc": 1.0,
+    "test_acc": 0.023716299362344782,
+    "weight_norm": 54.3861198425293
+  },
+  "after": {
+    "train_acc": 0.26240208877284593,
+    "test_acc": 0.04273408658686654,
+    "weight_norm": 52.34370422363281
+  },
+  "pruned_fraction": {
+    "embed": 0.2052,
+    "pos_embed": 0.3568,
+    "unembed": 0.2087,
+    "attn.W_Q": 0.8781,
+    "attn.W_K": 0.932,
+    "attn.W_V": 0.2224,
+    "attn.W_O": 0.2137,
+    "mlp.W_in": 0.5306,
+    "mlp.W_out": 0.5385
+  }
+}
