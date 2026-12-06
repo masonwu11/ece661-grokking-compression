@@ -1,0 +1,84 @@
+# Prune during the plateau: load a baseline checkpoint, change the model once
+# (an "arm"), then keep training with the baseline's own settings.
+#
+# A stage is a grid: one run for every combination of its seeds, arms, prune
+# epochs and sparsities. Run names look like seed0_e3000_random_s50.
+# A stage with `task: subtract` starts from the baseline's subtract_seed runs.
+# The arms are defined in interventions.py.
+
+defaults:
+  epochs: 40000
+  ckpt_every: 1000          # the baseline saves every 100; these runs only need the curves
+
+stages:
+  # Which intervention ends the plateau? Everything at epoch 3,000 and 50%.
+  stage1:
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [3000]
+    sparsities: [0.5]
+    arms:
+      - none                # control: continue unpruned
+      - magnitude_global    # reference arm
+      - random              # criterion
+      - ticket              # criterion
+      - magnitude_layer     # scope
+      - attention_qk        # scope
+      - neurons             # scope
+      - magnitude_release   # after pruning
+      - random_release      # after pruning
+      - shrink              # control: no zeros
+      - noise               # control: no zeros
+
+  # Four arms added after Stage 1 to test its explanations. Same settings as Stage 1.
+  stage1_added:
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [3000]
+    sparsities: [0.5]
+    arms:
+      - magnitude_keep_qk           # the reference arm's mask without its W_Q and W_K part
+      - memorizer                   # criterion: the mask of a model that only memorizes
+      - mlp_all                     # scope: the other whole part that can be removed
+      - attention_qk_plus_random    # the two fastest arms that do not use the final model, together
+
+  # When? Everything at 50%. Every 200 epochs up to 1,000 (t_mem is near 135),
+  # then every 1,000. Epoch 3,000 is Stage 1.
+  time:
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [0, 200, 400, 600, 800, 1000, 2000, 4000, 5000]
+    sparsities: [0.5]
+    arms: [magnitude_global, random, ticket, attention_qk]
+
+  # How much? Everything at epoch 3,000, in steps of 10%. 50% is Stage 1.
+  amount:
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [3000]
+    sparsities: [0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9]
+    arms: [magnitude_global, random]
+
+  # Does the explanation of the addition results hold? The same seeds on
+  # (a - b) mod 113, where the model has to tell a from b. Same epoch and amount as Stage 1.
+  subtract:
+    task: subtract
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [3000]
+    sparsities: [0.5]
+    arms:
+      - magnitude_global    # reference arm: predicted not to help here
+      - magnitude_keep_qk   # its mask without W_Q and W_K: predicted at least as fast as the reference
+      - attention_qk        # predicted unable to fit the training set
+      - random              # predicted to help on any task
+      - ticket              # predicted to help on any task
+
+  # Does a random mask need the plateau on subtraction too? The prune epochs of `time`.
+  # Epoch 3,000 is in `subtract`.
+  subtract_time:
+    task: subtract
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [0, 200, 400, 600, 800, 1000, 2000, 4000, 5000]
+    sparsities: [0.5]
+    arms: [random]
+
+debug_runs:                 # quick checks, not part of the results
+  smoke: {seed: 0, arm: magnitude_global, prune_epoch: 3000, sparsity: 0.5, epochs: 3300}
+  smoke_early: {seed: 0, arm: attention_qk_plus_random, prune_epoch: 200, sparsity: 0.5, epochs: 500}
+  smoke_subtract: {seed: 0, task: subtract, arm: magnitude_global, prune_epoch: 3000, sparsity: 0.5, epochs: 3300}
