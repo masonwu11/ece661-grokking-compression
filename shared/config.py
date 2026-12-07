@@ -12,7 +12,8 @@ class TrainConfig:
 
     # task
     p: int = 113                    # we learn (a + b) mod p
-    task: str = "add"               # "subtract" learns (a - b) mod p instead, where the order of a and b matters
+    task: str = "add"               # "subtract" learns (a - b) mod p instead, where the order of a and b matters;
+                                    # "shuffled" learns the answers of (a + b) mod p shuffled over the pairs
     train_frac: float = 0.3
 
     # model

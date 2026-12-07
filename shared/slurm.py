@@ -39,8 +39,8 @@ def my_jobs(experiment):
     return jobs
 
 
-def submit(experiment, run_names):
-    """Submit the runs as one job array. Each task runs `python <experiment>/train.py <run_name>`.
+def submit(experiment, run_names, script="train.py"):
+    """Submit the runs as one job array. Each task runs `python <experiment>/<script> <run_name>`.
 
     Runs that are already finished, queued or running are skipped, so calling
     this twice (or "Run All" in a notebook) never starts a duplicate.
@@ -70,7 +70,7 @@ def submit(experiment, run_names):
     # the same environment without having to activate conda.
     command = (
         f'run=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" {list_file}); '
-        f"exec {sys.executable} -u {experiment}/train.py $run > {log_dir}/$run-$SLURM_ARRAY_JOB_ID.out 2>&1"
+        f"exec {sys.executable} -u {experiment}/{script} $run > {log_dir}/$run-$SLURM_ARRAY_JOB_ID.out 2>&1"
     )
     sbatch = subprocess.run(
         [
