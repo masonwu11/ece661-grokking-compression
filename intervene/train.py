@@ -8,7 +8,8 @@ import sys
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from interventions import ITERATIVE, held_masks, hold_at_zero, intervene, iterative_pruning, load_runs, pruned_fractions
+from interventions import (ITERATIVE, STEP_ARMS, compression_step, held_masks, hold_at_zero, intervene,
+                           iterative_pruning, load_runs, pruned_fractions)
 from shared.checkpoints import checkpoint_path, load_checkpoint
 from shared.config import make_config
 from shared.data import make_data
@@ -48,6 +49,13 @@ def measure(model, data):
 data = make_data(cfg, get_device())
 before = measure(model, data)
 masks = intervene(model, run, baseline_dir)
+
+held = held_masks(run.arm, masks)
+hooks = [hold_at_zero(held)] if held else []
+if run.arm in ITERATIVE:
+    hooks.append(iterative_pruning(model, run, out_dir))
+elif run.arm in STEP_ARMS:
+    hooks.append(compression_step(model, run))     # qat rounds the weights here, so `after` sees them rounded
 after = measure(model, data)
 
 out_dir.mkdir(parents=True, exist_ok=True)
@@ -58,8 +66,4 @@ save_json(out_dir / "intervention.json", {
     "pruned_fraction": pruned_fractions(masks),
 })
 
-held = held_masks(run.arm, masks)
-hooks = [hold_at_zero(held)] if held else []
-if run.arm in ITERATIVE:
-    hooks.append(iterative_pruning(model, run, out_dir))
 train(cfg, out_dir, model, optimizer, start_epoch=run.prune_epoch, hooks=hooks)

@@ -462,6 +462,47 @@ The same seeds with weight decay grok between epochs 8,088 and 14,172 on additio
 
 Figures: `figures/without_wd_test_accuracy` (every run, next to the same seed with weight decay), `figures/without_wd_weight_norm` (seed 0). Tables: `figures/without_wd_table.csv`, `without_wd_runs.csv`, `without_wd_removed_by_matrix.csv`.
 
+### Other steps in place of weight decay
+
+Pruning failed, so Mason ran a pilot on seed 0, addition only (2026-12-07, `/usr/project/xtmp/yw628/tmp/q4-pilot/`), of the other compression steps on the roadmap. Three grokked with weight decay 0: quantization-aware training at 2 bits (epoch 6,624), soft low rank at strength 3 (8,677) and at 1 (34,867), and L1 at 0.3 (33,465). These stages run every setting of that pilot on five seeds and both tasks, with the pilot's hooks unchanged (`compression_step()` in `interventions.py`), from the same init and with weight decay 0. One pilot run is one seed, so these are what we report.
+
+| Arm | After every update | Strengths (the `sparsity` field) |
+|---|---|---|
+| `l1` | every weight moves lr × s toward zero, stopping at zero: the proximal step of an L1 penalty | 0.01, 0.03, 0.1, 0.3 |
+| `nuclear` (soft low rank) | every singular value of each matrix moves lr × s toward zero, stopping at zero | 0.1, 0.3, 1, 3 |
+| `rank` (hard low rank) | each matrix keeps only its largest singular values; the share dropped rises to s on the pruning ramp | 0.5, 0.9 |
+| `qat` | the forward pass sees each matrix rounded to 2^s evenly spaced values between its min and max (the quantizer of `measure/`); a full-precision copy takes the updates | 2, 3, 4 bits |
+| `iterative_magnitude`, `iterative_random` | as above, at the pilot's larger amounts | 95%, 99% |
+| `l1_keep_pos`, `nuclear_keep_pos` | as `l1` and `nuclear`, with the position embedding left alone | `l1` 0.3; `nuclear` 1, 3 |
+
+The `_keep_pos` arms are new. In the pilot, soft low rank at 3 zeroed the position embedding, the only matrix that tells a from b, which addition can do without and subtraction cannot. In `measure/`, low rank with the position embedding left alone was ahead of test accuracy in every seed of both tasks.
+
+How the strengths compare with weight decay 1.0 (from the pilot): it moves a typical starting weight (about 0.07) by 7e-5 per update, the same pull as L1 at s = 0.07; a typical starting singular value is about 1, where soft low rank at s = 1 pulls as hard. Nothing was tuned.
+
+| Stage | Task | Runs |
+|---|---|---|
+| `steps_first` | addition: `qat` 2, 3; `nuclear` 1, 3; `l1` 0.3; `nuclear_keep_pos` 1, 3; `l1_keep_pos` 0.3 | 40 |
+| `steps_first_subtract` | the same on subtraction | 40 |
+| `steps_rest` | addition: the pilot's other settings | 60 |
+| `steps_rest_subtract` | the same on subtraction | 60 |
+
+`check_steps.py` tests each step once on the init. Run names put the strength after the arm, e.g. `seed0_e0_qat_2_wd0`, `subtract_seed3_e0_nuclear_keep_pos_3_wd0`.
+
+**Counting grokking.** As everywhere else: the first epoch with test accuracy at least 99%. 2-bit QAT in the pilot crossed 99% and then hovered just around it (never below 96.8%), so the tables also give the final and the best test accuracy.
+
+#### What we expect, written before these runs (2026-12-07)
+
+Written after seeing Mason's seed-0 pilot, so the addition predictions for these settings are partly informed by it.
+
+1. The seed-0 addition runs repeat the pilot: the same `t_gen` (or none) for every setting.
+2. On addition, `qat` 2 bits, `nuclear` 3 and `nuclear_keep_pos` 3 grok in at least 4 of 5 seeds, and their median `t_gen` is below that of the same seeds with weight decay.
+3. On addition, `nuclear` 1 and `l1` 0.3 grok in at least 3 of 5 seeds, and later than with weight decay.
+4. On subtraction, `nuclear` 3 groks in no seed (it zeroes the position embedding); `nuclear_keep_pos` 3 groks in at least 3 of 5.
+5. On subtraction, `qat` 2 bits groks in at least 3 of 5 seeds.
+6. Every setting that did not grok in the pilot (`l1` ≤ 0.1, `nuclear` ≤ 0.3, `rank`, `qat` 4, pruning at 95% and 99%) groks in no seed on either task.
+7. `qat` 3 bits groks in at most 2 of 5 seeds on addition.
+8. Pruning at 99% cannot fit the training set: final train accuracy below 50% in every seed, both arms, both tasks.
+
 ### Running it
 
 In `without_weight_decay.ipynb`: Setup, Launch, Monitor, Analyze, as in `in_the_plateau.ipynb`. To run one directly:
