@@ -1,0 +1,335 @@
+[
+  {
+    "role": "headline",
+    "kind": "frequencies (needs the task)",
+    "sentence": "Alarm when the number of frequencies in use in the embedding has fallen by 4.1 since the first check.",
+    "signal": "frequencies_in_use.embed",
+    "form": "since_start",
+    "direction": "falls",
+    "threshold": -4.104823142857139,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.2638,
+      "median_alarm": 0.1905,
+      "earliest_alarm": 0.0593,
+      "follows_grokking": 0.5864,
+      "test_acc_at_alarm": 0.1175
+    }
+  },
+  {
+    "role": "headline without knowing the task",
+    "kind": "tolerance to low rank",
+    "sentence": "Alarm when train accuracy after dropping 70% of every matrix's singular values (positional embedding left alone) has risen by 0.186 over the last 1,000 epochs.",
+    "signal": "train_acc_after.low_rank_except_pos.0.7",
+    "form": "over_1000_epochs",
+    "direction": "rises",
+    "threshold": 0.1859752857142857,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.288,
+      "median_alarm": 0.1168,
+      "earliest_alarm": 0.0548,
+      "follows_grokking": NaN,
+      "test_acc_at_alarm": 0.115
+    }
+  },
+  {
+    "role": "headline that follows grokking",
+    "kind": "tolerance to low rank",
+    "sentence": "Alarm when the number of levels of dropping singular values (positional embedding left alone) that leave train accuracy at 90% or more is at least 13.",
+    "signal": "steps_tolerated.low_rank_except_pos.0.9",
+    "form": "level",
+    "direction": "rises",
+    "threshold": 13.0,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.5292,
+      "median_alarm": 0.334,
+      "earliest_alarm": 0.2267,
+      "follows_grokking": 0.86,
+      "test_acc_at_alarm": 0.124
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "frequencies (needs the task)",
+    "sentence": "Alarm when the number of frequencies in use in the embedding has fallen by 4.1 since the first check.",
+    "signal": "frequencies_in_use.embed",
+    "form": "since_start",
+    "direction": "falls",
+    "threshold": -4.104823142857139,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.2638,
+      "median_alarm": 0.1905,
+      "earliest_alarm": 0.0593,
+      "follows_grokking": 0.5864,
+      "test_acc_at_alarm": 0.1175
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "tolerance to low rank",
+    "sentence": "Alarm when train accuracy after dropping 70% of every matrix's singular values (positional embedding left alone) has risen by 0.186 over the last 1,000 epochs.",
+    "signal": "train_acc_after.low_rank_except_pos.0.7",
+    "form": "over_1000_epochs",
+    "direction": "rises",
+    "threshold": 0.1859752857142857,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.288,
+      "median_alarm": 0.1168,
+      "earliest_alarm": 0.0548,
+      "follows_grokking": NaN,
+      "test_acc_at_alarm": 0.115
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "tolerance to pruning",
+    "sentence": "Alarm when train accuracy after pruning 55% of each matrix has risen by 0.0598 from its lowest value so far.",
+    "signal": "train_acc_after.prune_per_matrix.0.55",
+    "form": "since_extreme",
+    "direction": "rises",
+    "threshold": 0.05979098685714285,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.2993,
+      "median_alarm": 0.1435,
+      "earliest_alarm": 0.0622,
+      "follows_grokking": -0.0724,
+      "test_acc_at_alarm": 0.1149
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "sparsity of the weights",
+    "sentence": "Alarm when the L1-to-L2 ratio of the MLP's first matrix has fallen by 0.0247 from its highest value so far.",
+    "signal": "l1_over_l2.mlp.W_in",
+    "form": "since_extreme",
+    "direction": "falls",
+    "threshold": -0.024749299999999908,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.6727,
+      "median_alarm": 0.4579,
+      "earliest_alarm": 0.1833,
+      "follows_grokking": 0.5668,
+      "test_acc_at_alarm": 0.2141
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "singular values of the weights",
+    "sentence": "Alarm when the share of the energy of the unembedding in its 5 largest singular values has risen by 0.0508 since the first check.",
+    "signal": "energy_in_top_5.unembed",
+    "form": "since_start",
+    "direction": "rises",
+    "threshold": 0.050838234285714295,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.7704,
+      "median_alarm": 0.6073,
+      "earliest_alarm": 0.1779,
+      "follows_grokking": 0.6875,
+      "test_acc_at_alarm": 0.171
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "weight norms",
+    "sentence": "Alarm when the weight norm of the embedding has fallen by 0.289 over the last 1,000 epochs.",
+    "signal": "weight_norm.embed",
+    "form": "over_1000_epochs",
+    "direction": "falls",
+    "threshold": -0.2886612482142858,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.8689,
+      "median_alarm": 0.6456,
+      "earliest_alarm": 0.1941,
+      "follows_grokking": 0.7609,
+      "test_acc_at_alarm": 0.2263
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "telling a from b (needs the task)",
+    "sentence": "Alarm when the share of the attention on the = token has risen by 1.79e-05 over the last 1,000 epochs, 3 checks in a row.",
+    "signal": "attention_on_equals",
+    "form": "over_1000_epochs",
+    "direction": "rises",
+    "threshold": 1.7863350000000013e-05,
+    "hold": 3,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.8861,
+      "median_alarm": 0.5382,
+      "earliest_alarm": 0.0916,
+      "follows_grokking": 0.4267,
+      "test_acc_at_alarm": 0.3635
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "tolerance to noise",
+    "sentence": "Alarm when train accuracy with noise of size 0.5 added to the weights has risen by 0.183 since the first check.",
+    "signal": "train_acc_with_noise.0.5",
+    "form": "since_start",
+    "direction": "rises",
+    "threshold": 0.1832272028571428,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.9272,
+      "median_alarm": 0.7729,
+      "earliest_alarm": 0.4031,
+      "follows_grokking": 0.9124,
+      "test_acc_at_alarm": 0.6872
+    }
+  },
+  {
+    "role": "earliest of its kind",
+    "kind": "MLP activations",
+    "sentence": "Alarm when the share of MLP neurons that are on for an average training pair has risen by 0.00196 over the last 1,000 epochs.",
+    "signal": "neurons_active",
+    "form": "over_1000_epochs",
+    "direction": "rises",
+    "threshold": 0.0019551828571428365,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.9663,
+      "median_alarm": 0.8491,
+      "earliest_alarm": 0.0809,
+      "follows_grokking": 0.7206,
+      "test_acc_at_alarm": 0.8068
+    }
+  },
+  {
+    "role": "earliest of its kind that follows grokking",
+    "kind": "tolerance to low rank",
+    "sentence": "Alarm when the number of levels of dropping singular values (positional embedding left alone) that leave train accuracy at 90% or more is at least 13.",
+    "signal": "steps_tolerated.low_rank_except_pos.0.9",
+    "form": "level",
+    "direction": "rises",
+    "threshold": 13.0,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.5292,
+      "median_alarm": 0.334,
+      "earliest_alarm": 0.2267,
+      "follows_grokking": 0.86,
+      "test_acc_at_alarm": 0.124
+    }
+  },
+  {
+    "role": "earliest of its kind that follows grokking",
+    "kind": "frequencies (needs the task)",
+    "sentence": "Alarm when the share of the 3 strongest frequencies in the unembedding has risen by 0.124 from its lowest value so far.",
+    "signal": "top_3_frequencies.unembed",
+    "form": "since_extreme",
+    "direction": "rises",
+    "threshold": 0.1235811257142857,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.843,
+      "median_alarm": 0.725,
+      "earliest_alarm": 0.3396,
+      "follows_grokking": 0.8015,
+      "test_acc_at_alarm": 0.2528
+    }
+  },
+  {
+    "role": "earliest of its kind that follows grokking",
+    "kind": "weight norms",
+    "sentence": "Alarm when the weight norm of W_V has fallen by 2.16 from its highest value so far.",
+    "signal": "weight_norm.attn.W_V",
+    "form": "since_extreme",
+    "direction": "falls",
+    "threshold": -2.1580679621485714,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.8838,
+      "median_alarm": 0.8114,
+      "earliest_alarm": 0.3881,
+      "follows_grokking": 0.8241,
+      "test_acc_at_alarm": 0.5804
+    }
+  },
+  {
+    "role": "earliest of its kind that follows grokking",
+    "kind": "sparsity of the weights",
+    "sentence": "Alarm when the share of small weights in the MLP's second matrix has risen by 0.103 since the first check.",
+    "signal": "small_weights.mlp.W_out",
+    "form": "since_start",
+    "direction": "rises",
+    "threshold": 0.10250757142857143,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.9033,
+      "median_alarm": 0.738,
+      "earliest_alarm": 0.469,
+      "follows_grokking": 0.8208,
+      "test_acc_at_alarm": 0.3279
+    }
+  },
+  {
+    "role": "earliest of its kind that follows grokking",
+    "kind": "singular values of the weights",
+    "sentence": "Alarm when the share of the energy of the unembedding in its 10 largest singular values has risen by 0.0364 over the last 1,000 epochs.",
+    "signal": "energy_in_top_10.unembed",
+    "form": "over_1000_epochs",
+    "direction": "rises",
+    "threshold": 0.03643397428571429,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.9033,
+      "median_alarm": 0.8196,
+      "earliest_alarm": 0.288,
+      "follows_grokking": 0.9805,
+      "test_acc_at_alarm": 0.4865
+    }
+  },
+  {
+    "role": "earliest of its kind that follows grokking",
+    "kind": "tolerance to noise",
+    "sentence": "Alarm when train accuracy with noise of size 0.5 added to the weights has risen by 0.183 since the first check.",
+    "signal": "train_acc_with_noise.0.5",
+    "form": "since_start",
+    "direction": "rises",
+    "threshold": 0.1832272028571428,
+    "hold": 1,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.9272,
+      "median_alarm": 0.7729,
+      "earliest_alarm": 0.4031,
+      "follows_grokking": 0.9124,
+      "test_acc_at_alarm": 0.6872
+    }
+  },
+  {
+    "role": "earliest of its kind that follows grokking",
+    "kind": "telling a from b (needs the task)",
+    "sentence": "Alarm when the share of the attention on the = token has risen by 3.92e-05 over the last 1,000 epochs, 3 checks in a row.",
+    "signal": "attention_on_equals",
+    "form": "over_1000_epochs",
+    "direction": "rises",
+    "threshold": 3.922426685714312e-05,
+    "hold": 3,
+    "on_the_30_choosing_runs": {
+      "latest_alarm": 0.9291,
+      "median_alarm": 0.7982,
+      "earliest_alarm": 0.2911,
+      "follows_grokking": 0.9432,
+      "test_acc_at_alarm": 0.5496
+    }
+  },
+  {
+    "role": "reference, uses the test pairs",
+    "kind": "reference",
+    "sentence": "Alarm when test accuracy is at least 0.05.",
+    "signal": "test_acc",
+    "form": "level",
+    "direction": "rises",
+    "threshold": 0.05,
+    "hold": 1
+  }
+]
