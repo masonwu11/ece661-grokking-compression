@@ -1,13 +1,14 @@
 """Continue one baseline run from a plateau checkpoint, after an intervention.
 
     python intervene/train.py seed0_e3000_random_s50
+    python intervene/train.py seed0_e0_iterative_magnitude_s90_wd0     # Q4: from the init, without weight decay
 """
 
 import sys
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from interventions import held_masks, hold_at_zero, intervene, load_runs, pruned_fractions
+from interventions import ITERATIVE, held_masks, hold_at_zero, intervene, iterative_pruning, load_runs, pruned_fractions
 from shared.checkpoints import checkpoint_path, load_checkpoint
 from shared.config import make_config
 from shared.data import make_data
@@ -30,6 +31,8 @@ out_dir = experiment_dir / "runs" / run_name
 baseline_dir = experiment_dir.parent / "baseline" / "runs" / run.baseline
 model, checkpoint = load_checkpoint(checkpoint_path(baseline_dir, run.prune_epoch))
 cfg = replace(make_config(checkpoint["config"]), epochs=run.epochs, ckpt_every=run.ckpt_every, ckpt_dense_until=0)
+if run.weight_decay is not None:            # the Q4 stages: train() puts it into the optimizer
+    cfg = replace(cfg, weight_decay=run.weight_decay)
 optimizer = make_optimizer(model, cfg)
 optimizer.load_state_dict(checkpoint["optimizer"])
 
@@ -57,4 +60,6 @@ save_json(out_dir / "intervention.json", {
 
 held = held_masks(run.arm, masks)
 hooks = [hold_at_zero(held)] if held else []
+if run.arm in ITERATIVE:
+    hooks.append(iterative_pruning(model, run, out_dir))
 train(cfg, out_dir, model, optimizer, start_epoch=run.prune_epoch, hooks=hooks)

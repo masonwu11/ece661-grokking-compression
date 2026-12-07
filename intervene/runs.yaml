@@ -78,7 +78,31 @@ stages:
     sparsities: [0.5]
     arms: [random]
 
+  # Q4: does the model still grok when pruning replaces weight decay? Start from the
+  # init (the baseline's epoch 0, so the same split and init) with weight decay 0, and
+  # prune step by step: the amount rises to its final value over 10,000 epochs and
+  # pruned weights are held at zero (iterative_pruning() in interventions.py).
+  without_wd:
+    weight_decay: 0.0
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [0]
+    sparsities: [0.5, 0.9]
+    arms:
+      - none                    # control: weight decay 0, nothing pruned; the baseline's no_wd run again
+      - iterative_magnitude     # reference: smallest magnitude, one threshold for all matrices
+      - iterative_random        # criterion: random, the same share of every matrix
+
+  # The same on (a - b) mod 113. The baseline has no run there without weight decay, so `none` is new.
+  without_wd_subtract:
+    task: subtract
+    weight_decay: 0.0
+    seeds: [0, 1, 2, 3, 4]
+    prune_epochs: [0]
+    sparsities: [0.5, 0.9]
+    arms: [none, iterative_magnitude, iterative_random]
+
 debug_runs:                 # quick checks, not part of the results
   smoke: {seed: 0, arm: magnitude_global, prune_epoch: 3000, sparsity: 0.5, epochs: 3300}
   smoke_early: {seed: 0, arm: attention_qk_plus_random, prune_epoch: 200, sparsity: 0.5, epochs: 500}
   smoke_subtract: {seed: 0, task: subtract, arm: magnitude_global, prune_epoch: 3000, sparsity: 0.5, epochs: 3300}
+  smoke_without_wd: {seed: 0, arm: iterative_magnitude, prune_epoch: 0, sparsity: 0.9, epochs: 1000, weight_decay: 0.0}

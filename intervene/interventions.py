@@ -20,21 +20,33 @@ Added after Stage 1, to test its explanations:
     attention_qk_plus_random   all of W_Q and W_K (held) and a random part of the rest (free to regrow)
 
 Three controls remove nothing: none, shrink (smaller weights) and noise.
+
+For the second question (Q4: pruning in place of weight decay), two arms prune step
+by step instead of once. They start at the init with weight decay set to 0:
+
+    iterative_magnitude smallest magnitude            all matrices together    held    <- reference of Q4
+    iterative_random    random                        every matrix alike       held
 """
 
 import itertools
 from dataclasses import dataclass
 from pathlib import Path
 
+import pandas as pd
 import torch
 import yaml
 
 from shared.checkpoints import checkpoint_path, load_checkpoint
 from shared.prune import keep_largest
+from shared.train import append_csv
 
 MASK_EPOCH = 40000                              # the finished run whose mask the "ticket" and "memorizer" arms use
 QK = ("attn.W_Q", "attn.W_K")                   # the two matrices that decide where the attention looks
 IGNORES_SPARSITY = ("none", "attention_qk", "mlp_all")      # these arms have no amount, so none in their run name
+ITERATIVE = ("iterative_magnitude", "iterative_random")    # prune step by step, see iterative_pruning()
+RAMP_EPOCHS = 10000         # the iterative arms reach their full amount this many epochs after the prune epoch,
+                            # about when the baseline groks with weight decay (mean t_gen 10,843)
+PRUNE_EVERY = 100           # epochs between two pruning steps of the ramp
 
 
 # ---------------------------------------------------------------- the runs
@@ -48,6 +60,7 @@ class Run:
     epochs: int
     ckpt_every: int
     task: str = "add"       # "subtract": start from the baseline's run of this seed on (a - b) mod p
+    weight_decay: float = None      # None: the baseline's own (1.0); the Q4 stages set it to 0
 
     @property
     def baseline(self):
@@ -59,6 +72,8 @@ def run_name(run):
     name = f"{run.baseline}_e{run.prune_epoch}_{run.arm}"
     if run.arm not in IGNORES_SPARSITY:
         name += f"_s{round(100 * run.sparsity)}"
+    if run.weight_decay is not None:
+        name += f"_wd{run.weight_decay:g}"         # e.g. seed0_e0_iterative_magnitude_s90_wd0
     return name
 
 
@@ -67,7 +82,7 @@ def load_runs(yaml_path):
 
     stages maps a stage name to {run name: Run}, one run for every combination
     of the stage's seeds, arms, prune epochs and sparsities. A stage may name a
-    task other than addition.
+    task other than addition, and a weight decay other than the baseline's.
     """
     spec = yaml.safe_load(Path(yaml_path).read_text())
     defaults = spec["defaults"]
@@ -79,7 +94,7 @@ def load_runs(yaml_path):
             grid["seeds"], grid["arms"], grid["prune_epochs"], grid["sparsities"]
         ):
             run = Run(seed=seed, arm=arm, prune_epoch=prune_epoch, sparsity=sparsity,
-                      task=grid.get("task", "add"), **defaults)
+                      task=grid.get("task", "add"), weight_decay=grid.get("weight_decay"), **defaults)
             runs[run_name(run)] = run
         stages[stage_name] = runs
 
@@ -141,6 +156,9 @@ def intervene(model, run, baseline_dir):
     if arm == "none":
         return {}
 
+    if arm in ITERATIVE:        # nothing yet: iterative_pruning() prunes during training
+        return {}
+
     if arm == "shrink":         # the same L2 norm as after a random mask, but no zeros
         for weight in weights.values():
             weight.mul_((1 - sparsity) ** 0.5)
@@ -200,3 +218,52 @@ def held_masks(arm, masks):
     if arm == "attention_qk_plus_random":       # the random part is free to regrow
         return {name: masks[name] for name in QK}
     return masks
+
+
+# ---------------------------------------------------------------- pruning step by step (Q4)
+
+def sparsity_at(run, epoch):
+    """The share of weights an iterative arm has removed by `epoch`.
+
+    Rises from 0 at the prune epoch to run.sparsity RAMP_EPOCHS later, fast at
+    first and slowly at the end: the cubic schedule of Zhu and Gupta (2017).
+    """
+    done = min(max((epoch - run.prune_epoch) / RAMP_EPOCHS, 0.0), 1.0)
+    return run.sparsity * (1 - (1 - done) ** 3)
+
+
+def iterative_pruning(model, run, out_dir):
+    """A train() hook for the iterative arms.
+
+    Every PRUNE_EVERY epochs of the ramp it prunes up to sparsity_at(epoch), and
+    after every update it sets the pruned weights to zero again. A weight once
+    pruned stays pruned, so each step's mask lies inside the one before. Each
+    step adds a row to pruning.csv: the epoch, the target and the share of each
+    matrix removed so far.
+    """
+    device = model.embed.device
+    # The random arm ranks the weights once, with the generator of the `random` arm,
+    # so a weight's turn to go is fixed in advance.
+    generator = torch.Generator().manual_seed(1000 + run.seed)
+    random_scores = {name: torch.rand(weight.shape, generator=generator).to(device)
+                     for name, weight in model.weight_matrices().items()}
+    masks = {}
+    log = Path(out_dir) / "pruning.csv"
+    log.unlink(missing_ok=True)                 # left over if an earlier attempt died
+
+    def hook(model, optimizer, epoch):
+        since = epoch - run.prune_epoch
+        if 0 < since <= RAMP_EPOCHS and since % PRUNE_EVERY == 0:
+            target = sparsity_at(run, epoch)
+            if run.arm == "iterative_magnitude":
+                # Weights pruned earlier are zero, so they are among the smallest again.
+                scores = {name: weight.abs() for name, weight in model.weight_matrices().items()}
+                new_masks = keep_largest(scores, target)
+            else:
+                new_masks = keep_largest(random_scores, target, per_matrix=True)
+            for name, mask in new_masks.items():
+                masks[name] = mask & masks[name] if name in masks else mask
+            append_csv(log, pd.DataFrame([{"epoch": epoch, "target": round(target, 6), **pruned_fractions(masks)}]))
+        apply_masks(model, masks)
+
+    return hook
