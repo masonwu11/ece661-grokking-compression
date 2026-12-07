@@ -30,6 +30,7 @@ import torch
 import yaml
 
 from shared.checkpoints import checkpoint_path, load_checkpoint
+from shared.prune import keep_largest
 
 MASK_EPOCH = 40000                              # the finished run whose mask the "ticket" and "memorizer" arms use
 QK = ("attn.W_Q", "attn.W_K")                   # the two matrices that decide where the attention looks
@@ -89,21 +90,6 @@ def load_runs(yaml_path):
 
 
 # ---------------------------------------------------------------- masks
-
-def keep_largest(scores, sparsity, per_matrix=False):
-    """Masks (True = keep) that drop the lowest-scoring fraction `sparsity`.
-
-    scores: {matrix name: a score for every weight}. Normally one threshold is
-    shared by all matrices; with per_matrix each matrix gets its own.
-    """
-    if per_matrix:
-        return {name: keep_largest({name: score}, sparsity)[name] for name, score in scores.items()}
-
-    every_score = torch.cat([score.flatten() for score in scores.values()])
-    n_dropped = int(sparsity * every_score.numel())
-    threshold = every_score.kthvalue(n_dropped).values      # the n_dropped-th smallest score
-    return {name: score > threshold for name, score in scores.items()}
-
 
 def neuron_masks(model, sparsity):
     """Masks that remove whole MLP neurons, the ones with the smallest |W_in row| * |W_out column|."""
