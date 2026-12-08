@@ -1,0 +1,51 @@
+,,grokked,median relative to weight decay,median t_gen,final train acc,final test acc,best test acc,"test acc, no mirror",final weight norm
+addition,none,0 of 5,inf,,1.0,0.038,0.038,0.0,74.2
+addition,iterative_magnitude 50%,0 of 5,inf,,1.0,0.042,0.044,0.0,77.5
+addition,iterative_magnitude 90%,0 of 5,inf,,1.0,0.105,0.105,0.006,89.7
+addition,iterative_magnitude 95%,0 of 5,inf,,1.0,0.237,0.237,0.04,105.9
+addition,iterative_magnitude 99%,0 of 5,inf,,0.111,0.032,0.168,0.014,248.3
+addition,iterative_random 50%,0 of 5,inf,,1.0,0.088,0.088,0.002,83.6
+addition,iterative_random 90%,0 of 5,inf,,1.0,0.383,0.387,0.121,99.9
+addition,iterative_random 95%,0 of 5,inf,,1.0,0.287,0.345,0.018,173.2
+addition,iterative_random 99%,0 of 5,inf,,0.023,0.004,0.313,0.002,214.8
+addition,rank 50%,0 of 5,inf,,1.0,0.037,0.06,0.002,115.5
+addition,rank 90%,0 of 5,inf,,1.0,0.854,0.854,0.792,59.1
+addition,l1 0.01,0 of 5,inf,,1.0,0.044,0.047,0.001,64.3
+addition,l1 0.03,0 of 5,inf,,1.0,0.05,0.054,0.004,66.6
+addition,l1 0.1,0 of 5,inf,,1.0,0.145,0.147,0.068,67.3
+addition,l1 0.3,4 of 5,2.36,24845.5,1.0,0.992,0.992,0.988,47.8
+addition,l1_keep_pos 0.3,5 of 5,2.66,29248.0,1.0,0.997,0.998,0.996,55.8
+addition,nuclear 0.1,0 of 5,inf,,1.0,0.051,0.052,0.001,61.5
+addition,nuclear 0.3,0 of 5,inf,,1.0,0.098,0.098,0.009,55.1
+addition,nuclear 1,5 of 5,2.71,28683.0,1.0,0.997,0.999,0.996,33.5
+addition,nuclear 3,5 of 5,0.64,6997.0,1.0,0.996,0.999,0.995,46.3
+addition,nuclear_keep_pos 1,5 of 5,2.21,23331.0,1.0,1.0,1.0,1.0,34.7
+addition,nuclear_keep_pos 3,5 of 5,0.71,7325.0,1.0,0.991,0.999,0.987,81.2
+addition,qat 4 bits,0 of 5,inf,,1.0,0.059,0.066,0.001,75.2
+addition,qat 3 bits,0 of 5,inf,,1.0,0.715,0.728,0.629,95.0
+addition,qat 2 bits,5 of 5,0.47,4963.0,0.999,0.98,0.997,0.972,208.0
+subtraction,none,0 of 5,inf,,1.0,0.001,0.009,0.002,75.0
+subtraction,iterative_magnitude 50%,0 of 5,inf,,1.0,0.002,0.009,0.002,78.4
+subtraction,iterative_magnitude 90%,0 of 5,inf,,1.0,0.007,0.01,0.007,92.2
+subtraction,iterative_magnitude 95%,0 of 5,inf,,1.0,0.019,0.021,0.019,118.5
+subtraction,iterative_magnitude 99%,0 of 5,inf,,0.104,0.021,0.037,0.021,270.4
+subtraction,iterative_random 50%,0 of 5,inf,,1.0,0.004,0.01,0.004,85.0
+subtraction,iterative_random 90%,0 of 5,inf,,1.0,0.025,0.029,0.024,110.8
+subtraction,iterative_random 95%,0 of 5,inf,,0.974,0.017,0.025,0.018,240.9
+subtraction,iterative_random 99%,0 of 5,inf,,0.024,0.004,0.023,0.004,200.7
+subtraction,rank 50%,0 of 5,inf,,1.0,0.004,0.009,0.004,117.2
+subtraction,rank 90%,0 of 5,inf,,1.0,0.102,0.106,0.09,79.6
+subtraction,l1 0.01,0 of 5,inf,,1.0,0.003,0.009,0.003,64.9
+subtraction,l1 0.03,0 of 5,inf,,1.0,0.005,0.01,0.005,67.5
+subtraction,l1 0.1,0 of 5,inf,,1.0,0.026,0.028,0.026,70.1
+subtraction,l1 0.3,2 of 5,inf,35974.5,1.0,0.605,0.606,0.604,63.6
+subtraction,l1_keep_pos 0.3,2 of 5,inf,31867.5,0.999,0.458,0.459,0.458,73.6
+subtraction,nuclear 0.1,0 of 5,inf,,1.0,0.003,0.009,0.003,62.3
+subtraction,nuclear 0.3,0 of 5,inf,,1.0,0.008,0.012,0.008,55.9
+subtraction,nuclear 1,2 of 5,inf,37593.5,1.0,0.624,0.624,0.62,138.1
+subtraction,nuclear 3,5 of 5,0.63,10486.0,1.0,1.0,1.0,1.0,348.2
+subtraction,nuclear_keep_pos 1,4 of 5,2.12,32427.0,1.0,0.806,0.807,0.806,81.9
+subtraction,nuclear_keep_pos 3,5 of 5,0.54,9136.0,1.0,1.0,1.0,1.0,38.0
+subtraction,qat 4 bits,0 of 5,inf,,1.0,0.002,0.009,0.002,76.6
+subtraction,qat 3 bits,0 of 5,inf,,1.0,0.74,0.754,0.737,138.5
+subtraction,qat 2 bits,5 of 5,0.34,5159.0,1.0,0.997,0.999,0.997,178.8
