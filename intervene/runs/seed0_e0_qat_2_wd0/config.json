@@ -1,0 +1,31 @@
+{
+  "config": {
+    "seed": 0,
+    "p": 113,
+    "task": "add",
+    "train_frac": 0.3,
+    "d_model": 128,
+    "n_heads": 4,
+    "d_head": 32,
+    "d_mlp": 512,
+    "lr": 0.001,
+    "betas": [
+      0.9,
+      0.98
+    ],
+    "weight_decay": 0.0,
+    "warmup_epochs": 10,
+    "epochs": 40000,
+    "ckpt_every": 1000,
+    "ckpt_dense_every": 10,
+    "ckpt_dense_until": 0
+  },
+  "run_info": {
+    "start_epoch": 0,
+    "git_commit": "25cea5c2b41c957ca8636408b4d54cd1b45ffc82",
+    "torch_version": "2.8.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 2080 Ti",
+    "slurm_job_id": "14139374",
+    "start_time": "2026-12-07 18:19:20"
+  }
+}

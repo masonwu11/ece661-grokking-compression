@@ -503,6 +503,47 @@ Written after seeing Mason's seed-0 pilot, so the addition predictions for these
 7. `qat` 3 bits groks in at most 2 of 5 seeds on addition.
 8. Pruning at 99% cannot fit the training set: final train accuracy below 50% in every seed, both arms, both tasks.
 
+#### Results
+
+**The answer, in short.** Yes, but not with pruning. Two steps replace weight decay on both tasks, in all five seeds, and grok sooner than weight decay does: **quantization-aware training at 2 bits** (median 0.47 of the weight-decay time on addition, 0.34 on subtraction) and **soft low rank at strength 3** (0.64 and 0.63; with the position embedding left alone, 0.71 and 0.54). Weaker pulls of the same kind grok later than weight decay, or only in some seeds: soft low rank at 1 and L1 at 0.3. Nothing that cuts the model and leaves the rest free groks: pruning at any amount, hard low rank. 200 runs, five seeds, two tasks; the seed-0 addition run of every setting repeats Mason's pilot exactly (`t_gen` and final test accuracy, section 5 of the notebook).
+
+| Setting | Addition: grokked | median `t_gen` / with weight decay | Subtraction: grokked | median `t_gen` / with weight decay |
+|---|---|---|---|---|
+| **`qat` 2 bits** | **5 of 5** | **0.47** | **5 of 5** | **0.34** |
+| **`nuclear` 3** | **5 of 5** | **0.64** | **5 of 5** | **0.63** |
+| **`nuclear_keep_pos` 3** | **5 of 5** | **0.71** | **5 of 5** | **0.54** |
+| `nuclear` 1 | 5 of 5 | 2.71 | 2 of 5 | never (median) |
+| `nuclear_keep_pos` 1 | 5 of 5 | 2.21 | 4 of 5 | 2.12 |
+| `l1` 0.3 | 4 of 5 | 2.36 | 2 of 5 | never |
+| `l1_keep_pos` 0.3 | 5 of 5 | 2.66 | 2 of 5 | never |
+| `qat` 3 bits | 0 of 5 (final test 22% to 93%) | | 0 of 5 (50% to 92%) | |
+| `rank` 90% | 0 of 5 (final test 66% to 93%) | | 0 of 5 (4% to 21%) | |
+| `l1` ≤ 0.1, `nuclear` ≤ 0.3, `rank` 50%, `qat` 4 bits | 0 of 5 each | | 0 of 5 each | |
+| pruning, either arm, 50% to 99% | 0 of 5 each | | 0 of 5 each | |
+
+With weight decay the same seeds grok at epochs 8,088 to 14,172 on addition and 15,162 to 18,550 on subtraction. The full table, with final, best and no-mirror test accuracy and weight norm for every setting, is `figures/q4_table.csv`; every seed is in `figures/q4_every_setting` (the overview) and `figures/q4_first_test_accuracy` (curves of the settings that grokked in the pilot).
+
+**What works: a pull on every weight, every update, strong enough.** Soft low rank and L1 act like weight decay: they pull everything toward zero all the time, and what the task needs is kept by the gradient. Each has a threshold (soft low rank between 0.3 and 1, L1 between 0.1 and 0.3), and above it stronger is sooner: soft low rank at 3 groks about four times sooner than at 1. Near the threshold, subtraction is less reliable than addition.
+
+**2-bit QAT works without small weights.** It is the fastest on both tasks, while its weight norm ends at 179 to 208, against 74 with nothing and about 30 with weight decay. Limiting how precisely each weight can be stored is enough; shrinking is not needed. One bit more and it no longer groks (3 bits: 22% to 93% on addition, 50% to 92% on subtraction), and 4 bits does nothing. 2-bit QAT on addition crosses 99% and then hovers around it (final 97% to 99%); its `t_gen` is the first crossing, as everywhere else.
+
+**What does not work: cutting the model and leaving the rest free.** Pruning at 95% and 99% fails like 50% and 90% did; at 99% the model cannot even fit the training set (final train accuracy 2% to 13% in every seed). Hard low rank at 90% is the closest: 85% mean final test accuracy on addition, and 79% on the test pairs whose mirror is not in the training set, so it is real generalization, not only the mirror shortcut. But no seed reaches 99%.
+
+**Soft low rank keeps what the task needs.** In the pilot, soft low rank at 3 zeroed the position embedding and `W_K`, and we predicted it would therefore fail on subtraction. It did not: on subtraction the position embedding ends at rank 1 and `W_K` at rank 2 to 4 in every seed, while on addition both go to zero in three of five seeds. The pull removes what the gradient does not hold up, and subtraction holds up the part that tells a from b. Pruning, by contrast, removes on a fixed schedule whatever the task needs. On subtraction that run pays for a tiny position embedding (norm about 0.5) with one very large direction in `W_Q` (norm 170 to 755, rank 1); our reading is that it scales the query up to keep attention sensitive to position. With the position embedding left alone this does not happen (weight norm 38).
+
+**The predictions.** Seven of eight held in full.
+
+1. Held: every setting's seed-0 addition run repeats the pilot exactly.
+2. Held: `qat` 2 bits, `nuclear` 3 and `nuclear_keep_pos` 3 grok in 5 of 5 addition seeds, at 0.47, 0.64 and 0.71 of the weight-decay time.
+3. Held: `nuclear` 1 (5 of 5) and `l1` 0.3 (4 of 5) grok on addition, later than weight decay (2.71, 2.36).
+4. Half wrong: `nuclear` 3 groks in **5 of 5** subtraction seeds, not none (see above). `nuclear_keep_pos` 3 groks in 5 of 5, as predicted.
+5. Held: `qat` 2 bits groks in 5 of 5 subtraction seeds.
+6. Held: no setting that failed in the pilot groks in any seed on either task.
+7. Held: `qat` 3 bits groks in no addition seed.
+8. Held: pruning at 99% ends with train accuracy of 2% to 13% in every seed.
+
+**Limits.** One model, two tasks, five seeds. One learning rate and one length (40,000 epochs): the late groks of soft low rank at 1 and L1 at 0.3 (epochs 17,000 to 39,000) are near the end of training, and "never" for some of their seeds may only mean "not yet". The strengths were set once from the size of the weights at init, not tuned; a setting between 3 and 4 bits, or between L1 0.1 and 0.3, was not tried. The `W_Q` reading above is an interpretation, not a test.
+
 ### Running it
 
 In `without_weight_decay.ipynb`: Setup, Launch, Monitor, Analyze, as in `in_the_plateau.ipynb`. To run one directly:
