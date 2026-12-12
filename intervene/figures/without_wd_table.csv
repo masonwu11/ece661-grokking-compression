@@ -1,0 +1,11 @@
+,,grokked,median t_gen,final test acc (mean),best test acc (mean),final weight norm (mean),removed at the end
+addition,none,0 of 5,,0.038,0.038,74.2,0.0
+addition,iterative_magnitude 50%,0 of 5,,0.042,0.044,77.5,0.5
+addition,iterative_magnitude 90%,0 of 5,,0.105,0.105,89.7,0.9
+addition,iterative_random 50%,0 of 5,,0.088,0.088,83.6,0.5
+addition,iterative_random 90%,0 of 5,,0.383,0.387,99.9,0.9
+subtraction,none,0 of 5,,0.001,0.009,75.0,0.0
+subtraction,iterative_magnitude 50%,0 of 5,,0.002,0.009,78.4,0.5
+subtraction,iterative_magnitude 90%,0 of 5,,0.007,0.01,92.2,0.9
+subtraction,iterative_random 50%,0 of 5,,0.004,0.01,85.0,0.5
+subtraction,iterative_random 90%,0 of 5,,0.025,0.029,110.8,0.9

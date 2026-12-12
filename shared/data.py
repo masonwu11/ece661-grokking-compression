@@ -1,6 +1,8 @@
 """Modular arithmetic data: every pair (a, b) with label (a + b) mod p, split into train and test.
 
 With cfg.task == "subtract" the label is (a - b) mod p. The pairs and the split stay the same.
+With cfg.task == "shuffled" the labels of (a + b) mod p are shuffled over all pairs: a table
+the model can memorize, with nothing in it to generalize.
 """
 
 from dataclasses import dataclass
@@ -23,7 +25,7 @@ def make_data(cfg, device):
     b = torch.arange(p).repeat(p)                   # 0, 1, ..., p-1, 0, 1, ...
     equals = torch.full_like(a, p)                  # token id p is the "=" sign
     tokens = torch.stack([a, b, equals], dim=1)     # [p*p, 3]
-    if cfg.task == "add":
+    if cfg.task in ("add", "shuffled"):
         labels = (a + b) % p                        # [p*p]
     elif cfg.task == "subtract":
         labels = (a - b) % p
@@ -33,6 +35,9 @@ def make_data(cfg, device):
     # The split has its own generator, so it never depends on other random calls.
     generator = torch.Generator().manual_seed(cfg.seed)
     order = torch.randperm(p * p, generator=generator)
+    if cfg.task == "shuffled":
+        # Drawn after the split, so the split is the one this seed has on the other tasks.
+        labels = labels[torch.randperm(p * p, generator=generator)]
     n_train = int(cfg.train_frac * p * p)
     train_idx = order[:n_train]
     test_idx = order[n_train:]

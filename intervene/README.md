@@ -5,7 +5,7 @@ Compress the model, then keep training. (`measure/` is the other half of the pro
 | Question | Stages in `runs.yaml` | Notebook | |
 |---|---|---|---|
 | Can pruning during the plateau make the model generalize earlier? (the TA's Q2) | `stage1`, `stage1_added`, `time`, `amount`, `subtract`, `subtract_time` | `in_the_plateau.ipynb` | done |
-| Does the model still grok when a compression step replaces weight decay? (Q4, stretch goal) | none yet | `without_weight_decay.ipynb` | not built, see the end of this file |
+| Does the model still grok when a compression step replaces weight decay? (Q4, stretch goal) | `without_wd`, `without_wd_subtract` | `without_weight_decay.ipynb` | done, see the end of this file |
 
 Everything below, up to "Not built", is about the first question.
 
@@ -379,10 +379,178 @@ The first row of `metrics.csv` is the prune epoch, measured after the interventi
 | `figures/subtract_time_table.csv`, `subtract_time_runs.csv` | the medians behind that figure, and one row per subtraction run of the random mask |
 | `figures/subtract_by_seed.csv` | subtraction by seed: the train accuracy a model without `W_Q` can reach, where `attention_qk` and `ticket` ended, and the `W_Q` weights the reference mask leaves |
 
-## Not built: compression in place of weight decay
+## Compression in place of weight decay (Q4)
 
-A stretch goal, formerly the `replace_weight_decay/` folder. Train from scratch with weight decay set to 0, and apply a different shrinking step after every update instead: hard thresholding (iterative magnitude pruning) or soft thresholding (the proximal step for an L1 penalty).
+A stretch goal, formerly the `replace_weight_decay/` folder. Without weight decay the baseline never groks: its five `no_wd` seeds stay at 1% to 7% test accuracy. Weight decay is one kind of pressure to compress. The question: does a different kind, pruning, make the model grok in its place?
 
-The question: does the model still grok without weight decay, and does its compressibility change?
+Of the methods the proposal and slide 25 list (pruning in steps, quantization-aware training, forcing low rank, the proximal step of an L1 penalty), this tries **pruning in steps**, the one the proposal names ("replace weight decay with proximal updates such as iterative pruning") and the one closest to the arms above.
 
-It is the same kind of run as the ones above (start from a baseline checkpoint, here the init, change the model, keep training), so it would be a new stage in `runs.yaml` with its own notebook, `without_weight_decay.ipynb`.
+### Design
+
+It is the same kind of run as the ones above: load a baseline checkpoint, here epoch 0 (the init), and keep training. Two things change: weight decay is set to 0, and the model is pruned step by step during training instead of once.
+
+- **Schedule.** The share of weights removed rises from 0 at epoch 0 to its final amount at epoch 10,000, about when the baseline groks with weight decay (mean `t_gen` 10,843), and then stays there to epoch 40,000. It rises in a step every 100 epochs, fast at first and slowly at the end: the cubic schedule of Zhu and Gupta (2017), with sparsity at epoch t equal to s × (1 − (1 − t / 10,000)³). That puts 27% of the final amount in place by epoch 1,000 and 88% by epoch 5,000.
+- **Held.** A pruned weight is set to zero again after every update and never comes back, as in the held arms above. Each step's mask lies inside the one before.
+- **Run names** end in `_wd0`, e.g. `seed0_e0_iterative_magnitude_s90_wd0`.
+
+| Arm | Which weights each step removes | Differs from the reference by |
+|---|---|---|
+| `iterative_magnitude` | the smallest by magnitude, one threshold for all nine matrices | reference: the recipe of `magnitude_global`, applied in steps |
+| `iterative_random` | a random order fixed in advance, the same share of every matrix | criterion, as `random` above |
+| `none` | nothing | control: weight decay 0 and nothing else; on addition it is the baseline's `no_wd` run again |
+
+| Stage | Task | Arms | Final amounts | Runs |
+|---|---|---|---|---|
+| `without_wd` | (a + b) mod 113 | the three above | 50%, 90% | 25 |
+| `without_wd_subtract` | (a − b) mod 113 | the three above | 50%, 90% | 25 |
+
+Five seeds each. The weight-decay baseline of the same seed (`seed<n>`, `subtract_seed<n>`) is the run that groks, and `none` is the run that does not. A run counts as grokking if its test accuracy reaches 99% by epoch 40,000.
+
+### What we expect, written before these runs (2026-12-06)
+
+No pilot run was made beyond a 1,000-epoch smoke test, so these are guesses from the results above.
+
+1. `none` on addition is identical to `no_wd_seed<n>` in every row of `metrics.csv`, as `none` at epoch 3,000 was to the baseline.
+2. `none` on subtraction memorizes and never groks: test accuracy stays below 10% in all five seeds.
+3. `iterative_random` groks in no seed at either amount on either task. A random mask makes the network smaller but gives it no reason to prefer the general solution, and without weight decay nothing else does.
+4. `iterative_magnitude` at 50% groks in no seed on either task.
+5. `iterative_magnitude` at 90% is the open one. On addition its final test accuracy is above `none` in all five seeds, but it reaches 99% in fewer than three. On subtraction it groks in no seed.
+6. The global threshold removes a larger share of `W_Q` and `W_K` than of the network as a whole, on both tasks, as it did at epoch 3,000. Without weight decay the gap is smaller than the 99% / 92% against 50% seen there.
+
+### Results
+
+**The answer, in short.** No. Pruning in steps does not replace weight decay: none of the 50 runs groks, on either task, at either amount. Pruning without weight decay does not even shrink the model: the weights that survive grow, and the weight norm of every pruning arm ends above the run that prunes nothing (78 to 111 against 74 to 75), where weight decay takes it down to about 30. One arm moves test accuracy: a random mask at 90% on addition ends at 36% to 41% in every seed. Most of that is the shortcut of section "Why the reference arm works": the model answers (a, b) like (b, a).
+
+| Task | Arm | Grokked | Final test accuracy (mean) | Final weight norm (mean) |
+|---|---|---|---|---|
+| addition | `none` | 0 of 5 | 0.038 | 74.2 |
+| | `iterative_magnitude` 50% | 0 of 5 | 0.042 | 77.5 |
+| | `iterative_magnitude` 90% | 0 of 5 | 0.105 | 89.7 |
+| | `iterative_random` 50% | 0 of 5 | 0.088 | 83.6 |
+| | `iterative_random` 90% | 0 of 5 | 0.383 | 99.9 |
+| subtraction | `none` | 0 of 5 | 0.001 | 75.0 |
+| | `iterative_magnitude` 50% | 0 of 5 | 0.002 | 78.4 |
+| | `iterative_magnitude` 90% | 0 of 5 | 0.007 | 92.2 |
+| | `iterative_random` 50% | 0 of 5 | 0.004 | 85.0 |
+| | `iterative_random` 90% | 0 of 5 | 0.025 | 110.8 |
+
+The same seeds with weight decay grok between epochs 8,088 and 14,172 on addition and 15,162 and 18,550 on subtraction. Every run memorizes, by epoch 124 to 150.
+
+**Why random 90% reaches 38% on addition.** About 30% of the test pairs have their mirror (b, a) in the training set. At epoch 40,000 the `iterative_random` 90% runs answer 100% of those correctly in all five seeds, and 8% to 16% of the rest (chance: 0.9%). `iterative_magnitude` 90% gets 15% to 60% of the mirrored pairs and at most 1.3% of the rest; `none` gets 3% to 23% and 0% of the rest. So the random mask makes the model treat a and b alike, which is right for addition, and beyond that generalizes a little. On subtraction the same shortcut is wrong, and the arm stays below 4%.
+
+**What the global threshold removes.** Without weight decay it still removes more of `W_K` than of anything else, and more of `W_Q` than the average, but far less one-sidedly than with weight decay at epoch 3,000 (99% and 92% at 50%):
+
+| Task, final amount | `W_Q` | `W_K` | MLP in / out | embed | unembed |
+|---|---|---|---|---|---|
+| addition, 50% | 58% | 68% | 53% / 52% | 37% | 40% |
+| addition, 90% | 91% | 98% | 93% / 94% | 79% | 80% |
+| subtraction, 50% | 56% | 67% | 53% / 53% | 37% | 40% |
+| subtraction, 90% | 89% | 98% | 93% / 94% | 79% | 80% |
+
+**The predictions.** Five of six held in full.
+
+1. Held: on addition, `none` is identical to `no_wd_seed<n>` in every row of `metrics.csv` (section 4 of the notebook).
+2. Held: `none` on subtraction never passes 0.9% test accuracy.
+3. Held as stated (no grokking), but we did not expect `iterative_random` 90% to reach 38% on addition.
+4. Held.
+5. Held: `iterative_magnitude` 90% ends above `none` in all five addition seeds (0.05 to 0.18 against 0.01 to 0.07), groks in none, and groks in no subtraction seed.
+6. Held except in one cell: at 90% on subtraction the threshold removes 89% of `W_Q`, slightly less than the 90% average. `W_K` is above average everywhere.
+
+**What it means.** Removing weights is not the same pressure as shrinking them. With weight decay every weight is pulled toward zero, the norm falls, and the model groks. With pruning the surviving weights are free, they grow to make up for the lost ones, and the memorized solution survives in a smaller network. In the Stage 1 runs above, pruning sped grokking up with weight decay still on; here, with nothing else pulling the weights down, it is not enough on its own.
+
+**Limits.** One schedule (cubic, 10,000 epochs, a step every 100) and two amounts. One kind of compression: soft thresholding (the proximal step of an L1 penalty), quantization-aware training and forcing low rank were not tried, and soft thresholding shrinks every weight as weight decay does, so it may behave differently. Five seeds, one model, two tasks.
+
+Figures: `figures/without_wd_test_accuracy` (every run, next to the same seed with weight decay), `figures/without_wd_weight_norm` (seed 0). Tables: `figures/without_wd_table.csv`, `without_wd_runs.csv`, `without_wd_removed_by_matrix.csv`.
+
+### Other steps in place of weight decay
+
+Pruning failed, so Mason ran a pilot on seed 0, addition only (2026-12-07, `/usr/project/xtmp/yw628/tmp/q4-pilot/`), of the other compression steps on the roadmap. Three grokked with weight decay 0: quantization-aware training at 2 bits (epoch 6,624), soft low rank at strength 3 (8,677) and at 1 (34,867), and L1 at 0.3 (33,465). These stages run every setting of that pilot on five seeds and both tasks, with the pilot's hooks unchanged (`compression_step()` in `interventions.py`), from the same init and with weight decay 0. One pilot run is one seed, so these are what we report.
+
+| Arm | After every update | Strengths (the `sparsity` field) |
+|---|---|---|
+| `l1` | every weight moves lr × s toward zero, stopping at zero: the proximal step of an L1 penalty | 0.01, 0.03, 0.1, 0.3 |
+| `nuclear` (soft low rank) | every singular value of each matrix moves lr × s toward zero, stopping at zero | 0.1, 0.3, 1, 3 |
+| `rank` (hard low rank) | each matrix keeps only its largest singular values; the share dropped rises to s on the pruning ramp | 0.5, 0.9 |
+| `qat` | the forward pass sees each matrix rounded to 2^s evenly spaced values between its min and max (the quantizer of `measure/`); a full-precision copy takes the updates | 2, 3, 4 bits |
+| `iterative_magnitude`, `iterative_random` | as above, at the pilot's larger amounts | 95%, 99% |
+| `l1_keep_pos`, `nuclear_keep_pos` | as `l1` and `nuclear`, with the position embedding left alone | `l1` 0.3; `nuclear` 1, 3 |
+
+The `_keep_pos` arms are new. In the pilot, soft low rank at 3 zeroed the position embedding, the only matrix that tells a from b, which addition can do without and subtraction cannot. In `measure/`, low rank with the position embedding left alone was ahead of test accuracy in every seed of both tasks.
+
+How the strengths compare with weight decay 1.0 (from the pilot): it moves a typical starting weight (about 0.07) by 7e-5 per update, the same pull as L1 at s = 0.07; a typical starting singular value is about 1, where soft low rank at s = 1 pulls as hard. Nothing was tuned.
+
+| Stage | Task | Runs |
+|---|---|---|
+| `steps_first` | addition: `qat` 2, 3; `nuclear` 1, 3; `l1` 0.3; `nuclear_keep_pos` 1, 3; `l1_keep_pos` 0.3 | 40 |
+| `steps_first_subtract` | the same on subtraction | 40 |
+| `steps_rest` | addition: the pilot's other settings | 60 |
+| `steps_rest_subtract` | the same on subtraction | 60 |
+
+`check_steps.py` tests each step once on the init. Run names put the strength after the arm, e.g. `seed0_e0_qat_2_wd0`, `subtract_seed3_e0_nuclear_keep_pos_3_wd0`.
+
+**Counting grokking.** As everywhere else: the first epoch with test accuracy at least 99%. 2-bit QAT in the pilot crossed 99% and then hovered just around it (never below 96.8%), so the tables also give the final and the best test accuracy.
+
+#### What we expect, written before these runs (2026-12-07)
+
+Written after seeing Mason's seed-0 pilot, so the addition predictions for these settings are partly informed by it.
+
+1. The seed-0 addition runs repeat the pilot: the same `t_gen` (or none) for every setting.
+2. On addition, `qat` 2 bits, `nuclear` 3 and `nuclear_keep_pos` 3 grok in at least 4 of 5 seeds, and their median `t_gen` is below that of the same seeds with weight decay.
+3. On addition, `nuclear` 1 and `l1` 0.3 grok in at least 3 of 5 seeds, and later than with weight decay.
+4. On subtraction, `nuclear` 3 groks in no seed (it zeroes the position embedding); `nuclear_keep_pos` 3 groks in at least 3 of 5.
+5. On subtraction, `qat` 2 bits groks in at least 3 of 5 seeds.
+6. Every setting that did not grok in the pilot (`l1` ≤ 0.1, `nuclear` ≤ 0.3, `rank`, `qat` 4, pruning at 95% and 99%) groks in no seed on either task.
+7. `qat` 3 bits groks in at most 2 of 5 seeds on addition.
+8. Pruning at 99% cannot fit the training set: final train accuracy below 50% in every seed, both arms, both tasks.
+
+#### Results
+
+**The answer, in short.** Yes, but not with pruning. Two steps replace weight decay on both tasks, in all five seeds, and grok sooner than weight decay does: **quantization-aware training at 2 bits** (median 0.47 of the weight-decay time on addition, 0.34 on subtraction) and **soft low rank at strength 3** (0.64 and 0.63; with the position embedding left alone, 0.71 and 0.54). Weaker pulls of the same kind grok later than weight decay, or only in some seeds: soft low rank at 1 and L1 at 0.3. Nothing that cuts the model and leaves the rest free groks: pruning at any amount, hard low rank. 200 runs, five seeds, two tasks; the seed-0 addition run of every setting repeats Mason's pilot exactly (`t_gen` and final test accuracy, section 5 of the notebook).
+
+| Setting | Addition: grokked | median `t_gen` / with weight decay | Subtraction: grokked | median `t_gen` / with weight decay |
+|---|---|---|---|---|
+| **`qat` 2 bits** | **5 of 5** | **0.47** | **5 of 5** | **0.34** |
+| **`nuclear` 3** | **5 of 5** | **0.64** | **5 of 5** | **0.63** |
+| **`nuclear_keep_pos` 3** | **5 of 5** | **0.71** | **5 of 5** | **0.54** |
+| `nuclear` 1 | 5 of 5 | 2.71 | 2 of 5 | never (median) |
+| `nuclear_keep_pos` 1 | 5 of 5 | 2.21 | 4 of 5 | 2.12 |
+| `l1` 0.3 | 4 of 5 | 2.36 | 2 of 5 | never |
+| `l1_keep_pos` 0.3 | 5 of 5 | 2.66 | 2 of 5 | never |
+| `qat` 3 bits | 0 of 5 (final test 22% to 93%) | | 0 of 5 (50% to 92%) | |
+| `rank` 90% | 0 of 5 (final test 66% to 93%) | | 0 of 5 (4% to 21%) | |
+| `l1` ≤ 0.1, `nuclear` ≤ 0.3, `rank` 50%, `qat` 4 bits | 0 of 5 each | | 0 of 5 each | |
+| pruning, either arm, 50% to 99% | 0 of 5 each | | 0 of 5 each | |
+
+With weight decay the same seeds grok at epochs 8,088 to 14,172 on addition and 15,162 to 18,550 on subtraction. The full table, with final, best and no-mirror test accuracy and weight norm for every setting, is `figures/q4_table.csv`; every seed is in `figures/q4_every_setting` (the overview) and `figures/q4_first_test_accuracy` (curves of the settings that grokked in the pilot).
+
+**What works: a pull on every weight, every update, strong enough.** Soft low rank and L1 act like weight decay: they pull everything toward zero all the time, and what the task needs is kept by the gradient. Each has a threshold (soft low rank between 0.3 and 1, L1 between 0.1 and 0.3), and above it stronger is sooner: soft low rank at 3 groks about four times sooner than at 1. Near the threshold, subtraction is less reliable than addition.
+
+**2-bit QAT works without small weights.** It is the fastest on both tasks, while its weight norm ends at 179 to 208, against 74 with nothing and about 30 with weight decay. Limiting how precisely each weight can be stored is enough; shrinking is not needed. One bit more and it no longer groks (3 bits: 22% to 93% on addition, 50% to 92% on subtraction), and 4 bits does nothing. 2-bit QAT on addition crosses 99% and then hovers around it (final 97% to 99%); its `t_gen` is the first crossing, as everywhere else.
+
+**What does not work: cutting the model and leaving the rest free.** Pruning at 95% and 99% fails like 50% and 90% did; at 99% the model cannot even fit the training set (final train accuracy 2% to 13% in every seed). Hard low rank at 90% is the closest: 85% mean final test accuracy on addition, and 79% on the test pairs whose mirror is not in the training set, so it is real generalization, not only the mirror shortcut. But no seed reaches 99%.
+
+**Soft low rank keeps what the task needs.** In the pilot, soft low rank at 3 zeroed the position embedding and `W_K`, and we predicted it would therefore fail on subtraction. It did not: on subtraction the position embedding ends at rank 1 and `W_K` at rank 2 to 4 in every seed, while on addition both go to zero in three of five seeds. The pull removes what the gradient does not hold up, and subtraction holds up the part that tells a from b. Pruning, by contrast, removes on a fixed schedule whatever the task needs. On subtraction that run pays for a tiny position embedding (norm about 0.5) with one very large direction in `W_Q` (norm 170 to 755, rank 1); our reading is that it scales the query up to keep attention sensitive to position. With the position embedding left alone this does not happen (weight norm 38).
+
+**The predictions.** Seven of eight held in full.
+
+1. Held: every setting's seed-0 addition run repeats the pilot exactly.
+2. Held: `qat` 2 bits, `nuclear` 3 and `nuclear_keep_pos` 3 grok in 5 of 5 addition seeds, at 0.47, 0.64 and 0.71 of the weight-decay time.
+3. Held: `nuclear` 1 (5 of 5) and `l1` 0.3 (4 of 5) grok on addition, later than weight decay (2.71, 2.36).
+4. Half wrong: `nuclear` 3 groks in **5 of 5** subtraction seeds, not none (see above). `nuclear_keep_pos` 3 groks in 5 of 5, as predicted.
+5. Held: `qat` 2 bits groks in 5 of 5 subtraction seeds.
+6. Held: no setting that failed in the pilot groks in any seed on either task.
+7. Held: `qat` 3 bits groks in no addition seed.
+8. Held: pruning at 99% ends with train accuracy of 2% to 13% in every seed.
+
+**Limits.** One model, two tasks, five seeds. One learning rate and one length (40,000 epochs): the late groks of soft low rank at 1 and L1 at 0.3 (epochs 17,000 to 39,000) are near the end of training, and "never" for some of their seeds may only mean "not yet". The strengths were set once from the size of the weights at init, not tuned; a setting between 3 and 4 bits, or between L1 0.1 and 0.3, was not tried. The `W_Q` reading above is an interpretation, not a test.
+
+### Running it
+
+In `without_weight_decay.ipynb`: Setup, Launch, Monitor, Analyze, as in `in_the_plateau.ipynb`. To run one directly:
+
+```bash
+python intervene/train.py smoke_without_wd                       # 1,000 epochs, under a minute
+python intervene/train.py seed0_e0_iterative_magnitude_s90_wd0   # to epoch 40,000, about 7 minutes
+```
+
+Besides the usual files, each iterative run writes `pruning.csv`: one row per pruning step with the epoch, the target amount and the share of each matrix removed so far. Its last row is what the run holds at zero from epoch 10,000 on.

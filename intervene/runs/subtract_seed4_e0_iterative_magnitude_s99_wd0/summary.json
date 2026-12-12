@@ -1,0 +1,8 @@
+{
+  "t_mem": 129,
+  "t_gen": null,
+  "final_train_acc": 0.098955613577,
+  "final_test_acc": 0.018234701868,
+  "wall_time_sec": 368.1,
+  "epochs_per_sec": 108.7
+}
